@@ -11,7 +11,7 @@ let analytics;isSupported().then(ok=>{if(ok)analytics=getAnalytics(app)}).catch(
 try{const auth=getAuth(app);const {user}=await signInAnonymously(auth);const uid=user.uid,db=getDatabase(app),me=ref(db,'users/'+uid);let nickname='ゲスト'+uid.slice(0,4);await runTransaction(me,v=>v??{nickname,completed:0});
 onValue(me,s=>{const v=s.val();if(v){nickname=v.nickname;el('nick').value=nickname;el('nickSave').disabled=false;el('send').disabled=false}},err);
 onValue(ref(db,'.info/connected'),async s=>{el('netstatus').textContent=s.val()?'接続済み':'再接続中…';if(s.val()){try{const c=push(ref(db,'presence/'+uid));await onDisconnect(c).remove();await set(c,true)}catch(e){err(e)}}});
-onValue(ref(db,'presence'),s=>el('online').textContent=s.numChildren(),err);
+onValue(ref(db,'presence'),s=>el('online').textContent=s.size,err);
 onValue(ref(db,'users'),s=>{const rows=Object.values(s.val()||{});el('total').textContent=rows.reduce((a,b)=>a+b.completed,0);el('ranking').replaceChildren(...rows.sort((a,b)=>b.completed-a.completed).slice(0,10).map(v=>{const li=document.createElement('li');li.textContent=v.nickname+' — '+v.completed*10+' pt';return li}))},err);
 el('nickSave').onclick=async()=>{const n=el('nick').value.trim();if(n)try{await update(me,{nickname:n})}catch(e){err(e)}};
 window.syncCompletion=()=>{runTransaction(ref(db,'users/'+uid+'/completed'),v=>Math.min(10000,(v||0)+1)).catch(err);if(analytics)logEvent(analytics,'mission_complete')};
